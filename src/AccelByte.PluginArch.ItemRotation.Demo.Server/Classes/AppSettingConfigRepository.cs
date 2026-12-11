@@ -34,6 +34,22 @@ namespace AccelByte.PluginArch.ItemRotation.Demo.Server
 
         public IHttpLogger? Logger { get; set; } = null;
 
+        /// <summary>
+        /// The app's name outside tracing: the Prometheus <c>application</c> label, and
+        /// <see cref="ServiceName"/> (which the AccelByte SDK does not read). Unchanged from before
+        /// the observability standard, so existing dashboards and alerts still match the label.
+        /// Only the trace <c>service.name</c> (<c>Telemetry.ServiceName</c>) is
+        /// <c>OTEL_SERVICE_NAME</c> as given.
+        /// </summary>
+        /// <remarks>
+        /// Empty counts as unset, as in <c>Telemetry.ResolveServiceName</c>: .env.template ships
+        /// <c>OTEL_SERVICE_NAME=</c>, which must not give <c>extend-app-rt-</c>.
+        /// </remarks>
+        public static string AppServiceName(string? otelServiceName) =>
+            string.IsNullOrWhiteSpace(otelServiceName)
+                ? "extend-app-item-rotation"
+                : $"extend-app-rt-{otelServiceName.Trim().ToLower()}";
+
         public void ReadEnvironmentVariables()
         {
             string? abBaseUrl = Environment.GetEnvironmentVariable("AB_BASE_URL");
@@ -52,11 +68,7 @@ namespace AccelByte.PluginArch.ItemRotation.Demo.Server
             if ((abNamespace != null) && (abNamespace.Trim() != String.Empty))
                 Namespace = abNamespace.Trim();
 
-            string? appServiceName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
-            if (appServiceName == null)
-                ServiceName = "extend-app-item-rotation";
-            else
-                ServiceName = $"extend-app-rt-{appServiceName.Trim().ToLower()}";
+            ServiceName = AppServiceName(Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME"));
 
             string? appResourceName = Environment.GetEnvironmentVariable("APP_RESOURCE_NAME");
             if (appResourceName == null)

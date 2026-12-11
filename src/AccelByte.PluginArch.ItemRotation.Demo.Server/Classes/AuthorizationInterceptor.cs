@@ -17,6 +17,8 @@ using Google.Protobuf.Reflection;
 using AccelByte.Sdk.Core;
 using AccelByte.Sdk.Feature.LocalTokenValidation;
 
+using AccelByte.PluginArch.ItemRotation.Demo.Server.Observability;
+
 namespace AccelByte.PluginArch.ItemRotation.Demo.Server
 {
     public class AuthorizationInterceptor : Interceptor
@@ -596,7 +598,9 @@ namespace AccelByte.PluginArch.ItemRotation.Demo.Server
             }
             catch (Exception ex)
             {
-                _Logger.LogError(ex, "Unexpected error during authentication: {ExceptionType}", ex.GetType().Name);
+                // A fault in the token check itself, not a bad token: marked on the SERVER span and
+                // logged once, so the reason for the 500 is visible in the trace and the logs.
+                Obs.RecordError(_Logger, ex, "unexpected error during authentication");
                 throw new RpcException(new Status(StatusCode.Internal, "Internal server error"));
             }
         }
